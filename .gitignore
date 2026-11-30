@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ROS 2 colcon build output
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Pico / CMake build output
+firmware/pico/build/
+*.uf2
+*.elf
+*.bin
+*.hex
+*.map
+
+# Data, recordings and model weights (too large for Git)
+data/*
+!data/README.md
+*.db3
+*.mcap
+rosbag2_*/
+*.pt
+*.pth
+*.onnx
+*.zip
+
+# Secrets
+.env
+*.key
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

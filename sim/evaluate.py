@@ -2,7 +2,8 @@
 
 Usage:
     python evaluate.py --model runs/ppo_v1/best_model.zip --episodes 100
-Results are printed as a table and saved to results/eval_<name>.csv for your report.
+    python evaluate.py --model runs/ppo_v1/best_model.zip --model runs/ppo_v2/best_model.zip
+Results are printed as a table and saved to results/eval_<names>.csv for your report.
 """
 import argparse
 import csv
@@ -29,7 +30,8 @@ def run(env, drive, episodes, seed):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", help="trained PPO model .zip (leave out to compare baseline vs random only)")
+    ap.add_argument("--model", action="append", default=[],
+                    help="trained PPO model .zip; repeat to compare several (leave out for baseline vs random)")
     ap.add_argument("--episodes", type=int, default=100)
     ap.add_argument("--seed", type=int, default=100_000, help="unseen rooms: training never uses these seeds")
     ap.add_argument("--no-randomise", action="store_true", help="turn off motor/slip/delay randomisation")
@@ -38,10 +40,10 @@ def main():
     env = NavEnv()
     env.sim.randomise = not args.no_randomise
     drivers = {}
-    if args.model:
-        from stable_baselines3 import PPO
-        model = PPO.load(args.model, device="cpu")
-        drivers["PPO policy"] = lambda obs: model.predict(obs, deterministic=True)[0]
+    from drivers import load_driver
+    for path in args.model:
+        name = "PPO policy" if len(args.model) == 1 else f"PPO {Path(path).parent.name}"
+        drivers[name] = load_driver("ppo", path)
     drivers["Classical baseline"] = baseline_action
     rng = np.random.default_rng(0)
     drivers["Random"] = lambda obs: rng.uniform(-1, 1, 2)
@@ -58,7 +60,7 @@ def main():
         print(f"{name:20s} {r[:, 0].mean():8.0%} {r[:, 1].mean():7.0%} {r[:, 2].mean():8.0%} {ts:>13s} {ps:>7s}")
         out_rows.append([name, r[:, 0].mean(), r[:, 1].mean(), r[:, 2].mean(), t, p, args.episodes])
 
-    tag = Path(args.model).parent.name if args.model else "baselines"
+    tag = "+".join(Path(m).parent.name for m in args.model) or "baselines"
     Path("results").mkdir(exist_ok=True)
     with open(f"results/eval_{tag}.csv", "w", newline="") as f:
         w = csv.writer(f)

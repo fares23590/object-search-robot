@@ -46,6 +46,14 @@ If no window opens (WSL without a display), use `--gif` and open the file in Win
 With TensorBoard installed (`pip install tensorboard`), `tensorboard --logdir runs/tensorboard`
 shows the learning curves.
 
+## Changing the reward (v2 and later)
+```bash
+python train.py --steps 1000000 --name ppo_v2 --crash-penalty 20 --near-dist 0.5 --watch 100000
+python evaluate.py --model runs/ppo_v1/best_model.zip --model runs/ppo_v2/best_model.zip --episodes 100
+python figures.py --run ppo_v2 --eval "results/eval_ppo_v1+ppo_v2.csv"
+```
+Each run saves its settings in `runs/<name>/settings.json`, so you can always tell what changed.
+
 ## Evaluation
 `evaluate.py` runs every driver on the same 100 rooms (seeds 100000+), which training never uses.
 Results go to `results/eval_<run>.csv`. Before any training, on 40 unseen rooms:

@@ -3,12 +3,15 @@
 Usage:
     python train.py --steps 50000 --name quicktest            # 2-3 minute check that it works
     python train.py --steps 1000000 --name ppo_v1 --watch 50000   # real run, shows a test drive every 50k steps
+    python train.py --steps 1000000 --name ppo_v2 --crash-penalty 20 --near-dist 0.5   # more careful
 
 Outputs go to runs/<name>/: best_model.zip (best evaluation score), final_model.zip, eval logs.
 Watch the numbers: rollout/success_rate should climb from ~0 towards 0.8+.
 """
 import argparse
+import json
 from collections import deque
+from dataclasses import asdict
 from pathlib import Path
 
 from stable_baselines3 import PPO
@@ -16,6 +19,7 @@ from stable_baselines3.common.callbacks import BaseCallback, CallbackList, EvalC
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
+from navsim.config import SimConfig
 from navsim.env import NavEnv
 
 
@@ -69,13 +73,20 @@ def main():
     ap.add_argument("--subproc", action="store_true", help="run simulators in separate processes")
     ap.add_argument("--watch", type=int, default=0, help="show a test drive every N steps (0 = off)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--crash-penalty", type=float, default=10.0)
+    ap.add_argument("--goal-bonus", type=float, default=10.0)
+    ap.add_argument("--near-dist", type=float, default=0.35, help="metres; closer than this is penalised")
+    ap.add_argument("--near-penalty", type=float, default=0.05)
     args = ap.parse_args()
 
     out = Path("runs") / args.name
     out.mkdir(parents=True, exist_ok=True)
+    sim = SimConfig(crash_penalty=args.crash_penalty, goal_bonus=args.goal_bonus,
+                    near_dist=args.near_dist, near_penalty=args.near_penalty)
+    (out / "settings.json").write_text(json.dumps({**vars(args), "sim": asdict(sim)}, indent=2))
     venv_cls = SubprocVecEnv if args.subproc else DummyVecEnv
-    env = make_vec_env(NavEnv, n_envs=args.envs, seed=args.seed, vec_env_cls=venv_cls)
-    eval_env = make_vec_env(NavEnv, n_envs=1, seed=args.seed + 10_000)
+    env = make_vec_env(NavEnv, n_envs=args.envs, seed=args.seed, vec_env_cls=venv_cls, env_kwargs={"sim": sim})
+    eval_env = make_vec_env(NavEnv, n_envs=1, seed=args.seed + 10_000, env_kwargs={"sim": sim})
 
     try:
         import tensorboard  # noqa: F401

@@ -58,8 +58,8 @@ def learning_curve(run, out, baseline_rate):
     print(f"saved {out}")
 
 
-def read_eval(run):
-    path = Path("results") / f"eval_{run}.csv"
+def read_eval(run, path=None):
+    path = Path(path) if path else Path("results") / f"eval_{run}.csv"
     if not path.exists():
         return None
     with open(path) as f:
@@ -85,7 +85,8 @@ def comparison(rows, out, n_rooms):
     a1.set_xlabel(f"share of {n_rooms} unseen rooms (%)")
     a1.set_title("Outcome of each drive")
     a1.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.22))
-    colors = [C_PPO if "PPO" in n else C_BASE if "baseline" in n else C_RAND for n in names]
+    ppo_shades = iter([C_PPO, "#173f6e", "#6f9fd6", "#0b2547"])
+    colors = [next(ppo_shades) if "PPO" in n else C_BASE if "baseline" in n else C_RAND for n in names]
     t = np.nan_to_num(times)
     a2.barh(y, t, color=colors)
     for yi, v, raw in zip(y, t, times):
@@ -149,14 +150,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="ppo_v1", help="name used with train.py --name")
     ap.add_argument("--seed", type=int, default=100_000)
+    ap.add_argument("--eval", help="evaluate.py CSV to chart (default results/eval_<run>.csv)")
     args = ap.parse_args()
     Path("figures").mkdir(exist_ok=True)
 
-    rows = read_eval(args.run)
+    rows = read_eval(args.run, args.eval)
     base = next((float(r["success_rate"]) for r in rows or [] if "baseline" in r["driver"]), None)
     learning_curve(args.run, f"figures/{args.run}_learning.png", base)
     if rows:
-        comparison(rows, f"figures/{args.run}_comparison.png", n_rooms=rows[0].get("episodes", "the"))
+        tag = Path(args.eval).stem.replace("eval_", "") if args.eval else args.run
+        comparison(rows, f"figures/{tag}_comparison.png", n_rooms=rows[0].get("episodes", "the"))
     else:
         print(f"skip comparison: results/eval_{args.run}.csv not found (run evaluate.py first)")
 

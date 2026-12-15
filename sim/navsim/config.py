@@ -29,6 +29,11 @@ class SimConfig:
     obstacle_size: tuple = (0.25, 1.2)
     min_start_goal: float = 1.5
     goal_tolerance: float = 0.25
+    # reward settings (train.py can change these)
+    goal_bonus: float = 10.0
+    crash_penalty: float = 10.0
+    near_dist: float = 0.35      # start penalising closer than this, metres
+    near_penalty: float = 0.05   # penalty per step at contact, scaled down to 0 at near_dist
     # domain randomisation: each episode draws new values from these ranges
     randomise: bool = True
     motor_gain: tuple = (0.8, 1.2)      # motors 20% weaker or stronger than expected

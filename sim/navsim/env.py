@@ -103,14 +103,14 @@ class NavEnv(gym.Env):
 
         reward = 10.0 * (self.prev_dist - dist)                     # progress towards the goal
         reward -= 0.01                                              # time penalty
-        near = self.scan.min()
-        if near < 0.35:                                             # too close to obstacles
-            reward -= 0.05 * (0.35 - near) / 0.35
+        near, s = self.scan.min(), self.sim
+        if near < s.near_dist:                                      # too close to obstacles
+            reward -= s.near_penalty * (s.near_dist - near) / s.near_dist
         reward -= 0.02 * float(np.sum((action - self.prev_action) ** 2))   # smoothness
         if collided:
-            reward -= 10.0
+            reward -= s.crash_penalty
         if reached:
-            reward += 10.0
+            reward += s.goal_bonus
         self.prev_dist, self.prev_action = dist, action
         self.last_reward = reward
         self.ep_reward += reward

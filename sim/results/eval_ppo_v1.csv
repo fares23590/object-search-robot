@@ -1,0 +1,4 @@
+driver,success_rate,crash_rate,timeout_rate,mean_time_s,mean_path_m,episodes
+PPO policy,0.85,0.16,0.0,9.889411764705883,3.5748235074589045,100
+Classical baseline,0.7,0.0,0.3,11.660000000000002,3.5408406239721253,100
+Random,0.0,0.56,0.44,nan,nan,100

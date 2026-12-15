@@ -18,6 +18,7 @@ from the simulator or the robot replace it, in the same `.npz` format.
 | `train.py` | Trains it and compares it with nearest-frontier and random choice |
 | `export_onnx.py` | Exports to ONNX and checks it gives the same scores |
 | `predict.py` | Runs the model like the Pi will: numpy + onnxruntime, no PyTorch |
+| `visualise.py` | Draws decisions as pretend maps: teacher's pick, network's pick, confidence |
 
 ## Run (laptop, inside the project's virtual environment)
 ```bash
@@ -27,8 +28,9 @@ python make_dataset.py --n 20000
 python train.py
 python export_onnx.py
 python predict.py
+python visualise.py               # -> figures/search_decisions.png
 ```
-`data/` and `checkpoints/` are not committed to Git.
+`data/`, `checkpoints/` and `figures/` are not committed to Git.
 
 ## What to expect with the placeholder teacher
 The teacher is deliberately noisy, so nothing can agree with it every time.
